@@ -51,7 +51,7 @@ export function BillForm({ bill, accounts, categories, onSaved, onCancel }: Form
         account_id: accountId || null,
         notes: notes.trim() || null,
       }
-      if (bill) await updateBill(bill.id, input)
+      if (bill) await updateBill(bill, input)
       else await createBill(input)
       onSaved()
     } catch (e) {

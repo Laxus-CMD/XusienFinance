@@ -9,8 +9,11 @@ export async function createBill(input: BillInput): Promise<Bill> {
   return unwrap(await supabase.from('bills').insert(input).select().single())
 }
 
-export async function updateBill(id: string, patch: Partial<BillInput>): Promise<Bill> {
-  return unwrap(await supabase.from('bills').update(patch).eq('id', id).select().single())
+export async function updateBill(bill: Bill, patch: Partial<BillInput>): Promise<Bill> {
+  // A date or repeat set by hand wins over the day pay_bill remembered. Databases without that column never have one.
+  const moved = (patch.due_date ?? bill.due_date) !== bill.due_date || (patch.recurrence ?? bill.recurrence) !== bill.recurrence
+  const next = moved && bill.due_day != null ? { ...patch, due_day: null } : patch
+  return unwrap(await supabase.from('bills').update(next).eq('id', bill.id).select().single())
 }
 
 export async function deleteBill(id: string): Promise<void> {

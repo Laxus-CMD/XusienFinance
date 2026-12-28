@@ -70,7 +70,7 @@ balance = opening_balance
 - Next due date adds 7 days or 1 month or 12 months. A month step clamps to the last day, so Jan 31 becomes Feb 28.
 - The calendar projects repeats from the bill's current due date. A bill due on the 31st shows on the 31st in long months and the last day in short ones.
 
-Known limit: after a clamp the database adds one month to the clamped date. A bill due Jan 31 pays on time then moves to Feb 28 then Mar 28. If that matters change the due date by hand.
+After a clamp `due_day` keeps the wanted day. A bill due Jan 31 moves to Feb 28 then Mar 31 then Apr 30. Changing the date or the repeat by hand clears it, so the new date counts. A database made before December 2026 needs `docs/upgrade-2026-12.sql` for this.
 
 ## Goals
 
