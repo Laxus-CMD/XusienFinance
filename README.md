@@ -28,6 +28,7 @@ You need Node 20 or newer and a free [Supabase](https://supabase.com) project.
    ```
 
 2. In Supabase open the SQL editor. Paste and run `docs/schema.sql`. It creates every table, the security rules and the default categories for new users.
+   If your database is older than December 2026, run `docs/upgrade-2026-12.sql` once instead.
 
 3. Copy the example env file.
 

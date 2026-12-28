@@ -1,6 +1,6 @@
 import type { Bill, BillStatus } from '@/types/bill'
 import { roundMoney } from '@/utils/currency'
-import { addDaysISO, addMonthsISO, daysBetween, monthBounds } from '@/utils/date'
+import { addDaysISO, addMonthsISO, dayOfMonth, daysBetween, monthBounds } from '@/utils/date'
 
 export const DUE_SOON_DAYS = 7
 
@@ -33,12 +33,15 @@ export function occurrencesInMonth(bill: Bill, month: string): string[] {
     return bill.due_date >= from && bill.due_date <= to ? [bill.due_date] : []
   }
 
+  // Cut short by the current month? Then the later months get the wanted day back, as pay_bill does.
+  const cut = dayOfMonth(addDaysISO(bill.due_date, 1)) === 1 && (bill.due_day ?? 0) > dayOfMonth(bill.due_date)
+  const day = cut ? bill.due_day! : dayOfMonth(bill.due_date)
   const out: string[] = []
   for (let i = 0; i < 1200; i++) {
     const date =
       bill.recurrence === 'weekly'
         ? addDaysISO(bill.due_date, 7 * i)
-        : addMonthsISO(bill.due_date, (bill.recurrence === 'monthly' ? 1 : 12) * i)
+        : addMonthsISO(bill.due_date, (bill.recurrence === 'monthly' ? 1 : 12) * i, day)
     if (date > to) break
     if (date >= from) out.push(date)
   }

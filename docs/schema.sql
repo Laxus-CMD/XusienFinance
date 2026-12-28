@@ -67,6 +67,8 @@ create table public.bills (
   amount numeric(14, 2) not null check (amount > 0),
   amount_paid numeric(14, 2) not null default 0 check (amount_paid >= 0),
   due_date date not null,
+  -- The day a repeating bill falls on. A short month cuts it, and the next long month gets it back.
+  due_day smallint check (due_day between 1 and 31),
   recurrence public.bill_recurrence not null default 'none',
   category_id uuid references public.categories (id) on delete set null,
   account_id uuid references public.accounts (id) on delete set null,
@@ -175,6 +177,8 @@ declare
   b public.bills;
   tx_id uuid;
   new_paid numeric(14, 2);
+  v_day smallint;
+  v_month date;
 begin
   if p_amount is null or p_amount <= 0 then
     raise exception 'Payment amount must be greater than zero';
@@ -198,14 +202,20 @@ begin
     update public.bills set amount_paid = new_paid where id = b.id;
   elsif b.recurrence = 'none' then
     update public.bills set amount_paid = new_paid, is_paid = true where id = b.id;
+  elsif b.recurrence = 'weekly' then
+    update public.bills set amount_paid = 0, due_date = b.due_date + 7 where id = b.id;
   else
+    -- A bill on the 31st is due on 28 February and on 31 March again, so the wanted day is kept.
+    -- It only counts while the bill stands on a last day of the month: a date set by hand wins.
+    v_day := extract(day from b.due_date);
+    if b.due_day > v_day and extract(day from b.due_date + 1) = 1 then
+      v_day := b.due_day;
+    end if;
+    v_month := (date_trunc('month', b.due_date) + case b.recurrence when 'monthly' then interval '1 month' else interval '1 year' end)::date;
     update public.bills
     set amount_paid = 0,
-        due_date = case b.recurrence
-          when 'weekly' then b.due_date + 7
-          when 'monthly' then (b.due_date + interval '1 month')::date
-          else (b.due_date + interval '1 year')::date
-        end
+        due_day = v_day,
+        due_date = least(v_month + v_day - 1, (v_month + interval '1 month')::date - 1)
     where id = b.id;
   end if;
 
@@ -255,6 +265,9 @@ begin
   end loop;
 end;
 $$;
+
+-- It runs with full rights, so only the new user hook below may call it.
+revoke execute on function public.seed_default_categories(uuid) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- New user hook: create the profile and seed categories
