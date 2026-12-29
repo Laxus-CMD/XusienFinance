@@ -26,10 +26,13 @@ export function addDaysISO(iso: string, days: number): string {
   return toISODate(d)
 }
 
-/** Adds months and clamps to the last day (Jan 31 + 1 month = Feb 28). */
-export function addMonthsISO(iso: string, months: number): string {
+export function dayOfMonth(iso: string): number {
+  return parseISODate(iso).getDate()
+}
+
+/** Adds months and clamps to the last day (Jan 31 + 1 month = Feb 28). `day` aims for another day of the month. */
+export function addMonthsISO(iso: string, months: number, day = dayOfMonth(iso)): string {
   const d = parseISODate(iso)
-  const day = d.getDate()
   d.setDate(1)
   d.setMonth(d.getMonth() + months)
   const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()

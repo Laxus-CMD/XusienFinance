@@ -56,6 +56,8 @@ export type BillRow = {
   amount: number
   amount_paid: number
   due_date: string
+  /** The day a repeating bill falls on. Missing until docs/upgrade-2026-12.sql has run. */
+  due_day?: number | null
   recurrence: BillRecurrence
   category_id: string | null
   account_id: string | null
@@ -137,7 +139,7 @@ export type Database = {
         BillRow,
         WithDefaults<
           BillRow,
-          'id' | 'user_id' | 'amount_paid' | 'recurrence' | 'category_id' | 'account_id' | 'notes' | 'is_paid' | 'created_at'
+          'id' | 'user_id' | 'amount_paid' | 'due_day' | 'recurrence' | 'category_id' | 'account_id' | 'notes' | 'is_paid' | 'created_at'
         >
       >
       bill_payments: Table<

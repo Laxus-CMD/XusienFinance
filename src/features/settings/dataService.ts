@@ -207,10 +207,13 @@ export function parseCsv(input: string): string[][] {
 
 function csvCell(value: string | number): string {
   let s = String(value)
-  // Stop spreadsheets from running a cell as a formula.
-  if (typeof value === 'string' && /^[=+\-@]/.test(s)) s = `'${s}`
+  // Stop spreadsheets from running a cell as a formula. Text that looks guarded already gets one more, so unguard can tell.
+  if (typeof value === 'string' && /^'*[=+\-@]/.test(s)) s = `'${s}`
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
+
+/** Takes off the apostrophe that csvCell put in front, so an exported file comes back as it was. */
+const unguard = (s: string) => (/^'+[=+\-@]/.test(s) ? s.slice(1) : s)
 
 export function transactionsToCsv(transactions: Transaction[], accounts: Account[], categories: Category[]): string {
   const accountName = new Map(accounts.map((a) => [a.id, a.name]))
@@ -286,7 +289,7 @@ export async function importTransactionsCsv(
 
   rows.slice(1).forEach((cells, index) => {
     const line = index + 2
-    const get = (name: (typeof CSV_COLUMNS)[number]) => (cells[col(name)] ?? '').trim()
+    const get = (name: (typeof CSV_COLUMNS)[number]) => unguard((cells[col(name)] ?? '').trim())
     const fail = (reason: string) => {
       skipped++
       if (problems.length < 10) problems.push(`Row ${line}: ${reason}`)
